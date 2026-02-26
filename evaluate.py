@@ -187,6 +187,11 @@ def cli_main():
         action='store_true',
         help="Use beam search for vqa evaluation (faster inference speed but sub-optimal result), if not specified, we compute scores for each answer in the candidate set, which is slower but can obtain best result.")
     parser.add_argument("--zero-shot", action='store_true')
+    parser.add_argument(
+        "--save-logits",
+        action='store_true',
+        help="Dump per-label logits/log-probs and probs for distillation in result json.",
+    )
     args = options.parse_args_and_arch(parser)
     cfg = convert_namespace_to_omegaconf(args)
     distributed_utils.call_main(
@@ -195,6 +200,7 @@ def cli_main():
         ema_eval=args.ema_eval,
         beam_search_vqa_eval=args.beam_search_vqa_eval,
         zero_shot=args.zero_shot,
+        save_logits=args.save_logits,
     )
 
 

@@ -258,7 +258,30 @@ def eval_snli_ve(task, generator, models, sample, **kwargs):
     valid_result = torch.cat(valid_result, dim=-1)
     predicts = valid_result.argmax(1).tolist()
     hyps = [task.index2ans[predict_index] for predict_index in predicts]
-    results = [{"uniq_id": id, "answer": hyp} for id, hyp in zip(sample["id"].tolist(), hyps)]
+    sample_ids = sample["id"].tolist()
+    results = [{"uniq_id": id, "answer": hyp} for id, hyp in zip(sample_ids, hyps)]
+    if kwargs.get("save_logits", False):
+        label_names = [task.index2ans[idx] for idx in range(valid_result.size(1))]
+        prob_result = torch.softmax(valid_result, dim=-1)
+        score_rows = valid_result.detach().cpu().tolist()
+        prob_rows = prob_result.detach().cpu().tolist()
+        enhanced_results = []
+        for result, score_row, prob_row in zip(results, score_rows, prob_rows):
+            logit_by_label = {
+                label: float(score)
+                for label, score in zip(label_names, score_row)
+            }
+            prob_by_label = {
+                label: float(prob)
+                for label, prob in zip(label_names, prob_row)
+            }
+            result["labels"] = label_names
+            result["logits"] = [float(score) for score in score_row]
+            result["probs"] = [float(prob) for prob in prob_row]
+            result["logit_by_label"] = logit_by_label
+            result["prob_by_label"] = prob_by_label
+            enhanced_results.append(result)
+        results = enhanced_results
     scores = [ref_dict.get(hyp, 0) for ref_dict, hyp in zip(sample['ref_dict'], hyps)]
     return results, scores
 
